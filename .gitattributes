@@ -10,3 +10,4 @@ tox.ini export-ignore
 # htpc fork: keep these out of add-on builds (git archive)
 README.md export-ignore
 release.sh export-ignore
+check.sh export-ignore
