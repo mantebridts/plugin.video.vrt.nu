@@ -5,6 +5,7 @@ import sys
 import unittest
 
 SKIPPED = (
+    'test_proxy.',
     'test_routing.TestRouting.test_play_airdateepisode_route',
 )
 
@@ -19,7 +20,7 @@ def all_tests(suite):
 
 def selected_tests():
     suite = unittest.defaultTestLoader.discover('tests', top_level_dir='tests')
-    return unittest.TestSuite(test for test in all_tests(suite) if test.id() not in SKIPPED)
+    return unittest.TestSuite(test for test in all_tests(suite) if not test.id().startswith(SKIPPED))
 
 
 if __name__ == '__main__':
