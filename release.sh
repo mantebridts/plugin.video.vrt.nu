@@ -24,6 +24,13 @@ COMMIT="$(git -C "$SRC" rev-parse HEAD)"
 [ "$BRANCH" = "htpc" ] || { echo "Releases are made from branch htpc, not $BRANCH"; exit 1; }
 echo "Source: $BRANCH @ $(git -C "$SRC" rev-parse --short "$COMMIT")"
 
+if git -C "$SRC" fetch -q upstream; then
+  BEHIND="$(git -C "$SRC" rev-list --count "$COMMIT"..upstream/master)"
+  [ "$BEHIND" -eq 0 ] || echo "WARNING: $BEHIND new commit(s) from the makers are not in this release. Run ./check.sh first."
+else
+  echo "WARNING: could not check for new commits from the makers"
+fi
+
 step "2. New VRT MAX app since our last release?"
 [ -x "$PYTHON" ] || { echo "Python for the tests not found: $PYTHON"; exit 1; }
 read -r LAST LAST_DATE < <(git -C "$SRC" for-each-ref --sort=-creatordate --count=1 --format='%(refname:short) %(creatordate:short)' 'refs/tags/htpc-*') || true
