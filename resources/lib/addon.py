@@ -145,7 +145,6 @@ def livetv():
 
 @plugin.route('/radio')
 def radio():
-    """The live radio menu"""
     from radio import show_radio_menu
     show_radio_menu()
 
@@ -251,7 +250,6 @@ def play_id(video_id, publication_id=None, episode_id=None):  # pylint: disable=
 
 @plugin.route('/play/radio/<station>')
 def play_radio(station):
-    """The API interface to play a live radio station"""
     from radio import play_radio as play_station
     play_station(station)
 
