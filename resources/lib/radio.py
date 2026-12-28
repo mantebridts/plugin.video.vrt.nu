@@ -159,6 +159,7 @@ def play_radio(station):
     play_item.setMimeType('application/dash+xml')
     if has_inputstream_adaptive():
         play_item.setProperty('inputstream', 'inputstream.adaptive')
+        play_item.setProperty('inputstream-player', 'videodefaultplayer')
         if kodi_version_major() < 21:
             play_item.setProperty('inputstream.adaptive.manifest_type', 'mpd')
     play_item.setContentLookup(False)
