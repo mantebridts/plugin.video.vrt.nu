@@ -10,6 +10,7 @@ NEW_NAME="VRT MAX htpc"                # name shown in Kodi
 KEEP="add-ons/"                        # don't rename after this (links to the makers' GitHub)
 SRC="$(cd "$(dirname "$0")" && pwd)"   # this repository
 CATALOG="$SRC/../kodi-repo"            # the catalog repository next to it
+PYTHON="$SRC/../.venv-tests/bin/python"
 BUILD="$(mktemp -d)"; trap 'rm -rf "$BUILD"' EXIT
 ZIP="$CATALOG/zips/$NEW_ID/$NEW_ID-$VERSION.zip"
 step() { printf '\n==> %s\n' "$*"; }
@@ -20,11 +21,19 @@ git -C "$SRC" diff --quiet HEAD || { echo "Uncommitted changes in source - commi
 [ ! -e "$ZIP" ] || { echo "Version $VERSION already exists"; exit 1; }
 echo "Source: $(git -C "$SRC" rev-parse --abbrev-ref HEAD) @ $(git -C "$SRC" rev-parse --short HEAD)"
 
-step "2. Export committed files only (git archive HEAD; what to leave out is set in .gitattributes)"
+step "2. New VRT MAX app since our last release?"
+[ -x "$PYTHON" ] || { echo "Python for the tests not found: $PYTHON"; exit 1; }
+read -r LAST LAST_DATE < <(git -C "$SRC" for-each-ref --sort=-creatordate --count=1 --format='%(refname:short) %(creatordate:short)' 'refs/tags/htpc-*') || true
+"$PYTHON" "$SRC/tests/check_vrt_app.py" "$LAST" "$LAST_DATE"
+
+step "3. Tests (about a minute)"
+"$PYTHON" "$SRC/tests/run_htpc.py" || { echo "Release stopped: nothing was built or published."; exit 1; }
+
+step "4. Export committed files only (git archive HEAD; what to leave out is set in .gitattributes)"
 mkdir -p "$BUILD/$NEW_ID"
 git -C "$SRC" archive --format=tar HEAD | tar -x -C "$BUILD/$NEW_ID"
 
-step "3. Rename $OLD_ID -> $NEW_ID (GitHub links kept)"
+step "5. Rename $OLD_ID -> $NEW_ID (GitHub links kept)"
 grep -rlIF "$OLD_ID" "$BUILD/$NEW_ID" | OLD="$OLD_ID" NEW="$NEW_ID" KEEP="$KEEP" \
   xargs perl -pi -e 's/(?<!\Q$ENV{KEEP}\E)\Q$ENV{OLD}\E/$ENV{NEW}/g'
 # Search from inside the build dir: the full path itself contains $NEW_ID and would hide every hit.
@@ -35,18 +44,18 @@ echo "GitHub links kept: $(cd "$BUILD/$NEW_ID" && grep -rIF "$KEEP$OLD_ID" . | w
 if [ -n "$LEFT" ]; then echo "Old id left outside GitHub links:"; echo "$LEFT"; exit 1; fi
 echo "Old id left outside GitHub links: (none)"
 
-step "4. Set name and version in addon.xml"
+step "6. Set name and version in addon.xml"
 NAME="$NEW_NAME" VER="$VERSION" perl -0pi -e \
   's/(<addon\b[^>]*?\bname=")[^"]*"/$1$ENV{NAME}"/; s/(<addon\b[^>]*?\bversion=")[^"]*"/$1$ENV{VER}"/' \
   "$BUILD/$NEW_ID/addon.xml"
 grep -m1 '<addon ' "$BUILD/$NEW_ID/addon.xml"
 
-step "5. Zip"
+step "7. Zip"
 mkdir -p "$(dirname "$ZIP")"
 (cd "$BUILD" && zip -qr "$ZIP" "$NEW_ID")
 ls -lh "$ZIP"
 
-step "6. Rebuild addons.xml (latest version of every add-on) and checksum"
+step "8. Rebuild addons.xml (latest version of every add-on) and checksum"
 {
   echo '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
   echo '<addons>'
@@ -60,7 +69,7 @@ step "6. Rebuild addons.xml (latest version of every add-on) and checksum"
 if command -v md5 >/dev/null; then md5 -q "$CATALOG/addons.xml"; else md5sum "$CATALOG/addons.xml" | cut -d' ' -f1; fi > "$CATALOG/addons.xml.md5"
 grep -E '<addon ' "$CATALOG/addons.xml"
 
-step "7. Publish"
+step "9. Publish"
 git -C "$CATALOG" add zips addons.xml addons.xml.md5
 git -C "$CATALOG" status --short
 read -r -p "Commit and push catalog, and tag the source as htpc-$VERSION? [y/N] " ok
