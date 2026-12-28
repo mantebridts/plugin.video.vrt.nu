@@ -47,6 +47,10 @@ class VRTPlayer:
                       path=url_for('livetv'),
                       art_dict={'thumb': 'DefaultTVShows.png'},
                       info_dict={'plot': localize(30019)}),
+            TitleItem(label=localize(30034),  # Radio
+                      path=url_for('radio'),
+                      art_dict={'thumb': 'DefaultAddonMusic.png'},
+                      info_dict={'plot': localize(30035)}),
             TitleItem(label=localize(30020),  # Recent items
                       path=url_for('recent'),
                       art_dict={'thumb': 'DefaultRecentlyAddedEpisodes.png'},

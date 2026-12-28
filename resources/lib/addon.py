@@ -143,6 +143,13 @@ def livetv():
     VRTPlayer().show_livetv_menu()
 
 
+@plugin.route('/radio')
+def radio():
+    """The live radio menu"""
+    from radio import show_radio_menu
+    show_radio_menu()
+
+
 @plugin.route('/recent')
 @plugin.route('/recent/<end_cursor>')
 def recent(end_cursor=''):
@@ -240,6 +247,13 @@ def play_id(video_id, publication_id=None, episode_id=None):  # pylint: disable=
     """The API interface to play a video by video_id and/or publication_id"""
     from vrtplayer import VRTPlayer
     VRTPlayer().play({'video_id': video_id, 'publication_id': publication_id})
+
+
+@plugin.route('/play/radio/<station>')
+def play_radio(station):
+    """The API interface to play a live radio station"""
+    from radio import play_radio as play_station
+    play_station(station)
 
 
 @plugin.route('/play/url/<path:video_url>')

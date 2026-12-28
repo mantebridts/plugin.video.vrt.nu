@@ -104,6 +104,14 @@ msgctxt "#30033"
 msgid "Edit"
 msgstr "Bewerk"
 
+msgctxt "#30034"
+msgid "Radio"
+msgstr "Radio"
+
+msgctxt "#30035"
+msgid "Listen live to the VRT radio stations"
+msgstr "Luister live naar de radiozenders van VRT"
+
 
 ### FAVORITES
 msgctxt "#30040"

@@ -37,7 +37,7 @@ class PlayerInfo(Player, object):  # pylint: disable=useless-object-inheritance
     def onPlayBackStarted(self):  # pylint: disable=invalid-name
         """Called when user starts playing a file"""
         self.path = getInfoLabel(self.path_infolabel)
-        if self.path.startswith('plugin://plugin.video.vrt.nu/'):
+        if self.path.startswith('plugin://plugin.video.vrt.nu/') and '/play/radio/' not in self.path:
             self.listen = True
         else:
             self.listen = False
