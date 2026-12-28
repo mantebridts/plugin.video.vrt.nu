@@ -3,7 +3,8 @@
 """VRT live radio: stations and streams come from VRT itself, nothing is hardcoded and no login is needed"""
 
 from helperobjects import TitleItem
-from kodiutils import addon_path, end_of_directory, exists, get_url_json, localize, log, log_error, ok_dialog, show_listing, url_for
+from kodiutils import (addon_path, end_of_directory, exists, get_url_json, has_inputstream_adaptive, kodi_version_major, localize,
+                       log, log_error, ok_dialog, show_listing, url_for)
 
 GRAPHQL_URL = 'https://www.vrt.be/vrtnu-api/graphql/public/v1'
 TOKEN_URL = 'https://media-services-public.vrt.be/vualto-video-aggregator-web/rest/external/v2/tokens'
@@ -92,7 +93,7 @@ def get_stations():
 
 
 def get_stream_url(station):
-    """Return the HLS stream url of a radio station"""
+    """Return the MPEG-DASH stream url of a radio station (Kodi hangs on the HLS variant)"""
     data = _graphql("""
         query RadioStream($id: ID!) {
           page(id: $id) {
@@ -109,7 +110,11 @@ def get_stream_url(station):
     if not token:
         return None
     media = get_url_json(url=MEDIA_URL.format(stream_id=stream_id, token=token)) or {}
-    return next((target.get('url') for target in media.get('targetUrls') or [] if target.get('type') == 'hls'), None)
+    stream_url = next((target.get('url') for target in media.get('targetUrls') or [] if target.get('type') == 'mpeg_dash'), None)
+    if stream_url:
+        # NOTE: VRT publishes some stations with a broken manifest name, e.g. live.isml/mpd (HTTP error) instead of live.isml/.mpd
+        stream_url = stream_url.replace('.isml/mpd', '.isml/.mpd')
+    return stream_url
 
 
 def show_radio_menu():
@@ -146,6 +151,10 @@ def play_radio(station):
         return
     log(1, 'Play radio: {url}', url=stream_url)
     play_item = ListItem(path=stream_url)
-    play_item.setMimeType('application/vnd.apple.mpegurl')
+    play_item.setMimeType('application/dash+xml')
+    if has_inputstream_adaptive():
+        play_item.setProperty('inputstream', 'inputstream.adaptive')
+        if kodi_version_major() < 21:  # Detected automatically and deprecated since Kodi 21
+            play_item.setProperty('inputstream.adaptive.manifest_type', 'mpd')
     play_item.setContentLookup(False)
     xbmcplugin.setResolvedUrl(plugin.handle, True, listitem=play_item)
