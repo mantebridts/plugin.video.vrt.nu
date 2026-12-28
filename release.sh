@@ -19,7 +19,10 @@ step "1. Checks"
 [ -d "$CATALOG/.git" ] || { echo "Catalog not found: $CATALOG"; exit 1; }
 git -C "$SRC" diff --quiet HEAD || { echo "Uncommitted changes in source - commit first"; exit 1; }
 [ ! -e "$ZIP" ] || { echo "Version $VERSION already exists"; exit 1; }
-echo "Source: $(git -C "$SRC" rev-parse --abbrev-ref HEAD) @ $(git -C "$SRC" rev-parse --short HEAD)"
+BRANCH="$(git -C "$SRC" rev-parse --abbrev-ref HEAD)"
+COMMIT="$(git -C "$SRC" rev-parse HEAD)"
+[ "$BRANCH" = "htpc" ] || { echo "Releases are made from branch htpc, not $BRANCH"; exit 1; }
+echo "Source: $BRANCH @ $(git -C "$SRC" rev-parse --short "$COMMIT")"
 
 step "2. New VRT MAX app since our last release?"
 [ -x "$PYTHON" ] || { echo "Python for the tests not found: $PYTHON"; exit 1; }
@@ -29,9 +32,11 @@ read -r LAST LAST_DATE < <(git -C "$SRC" for-each-ref --sort=-creatordate --coun
 step "3. Tests (about a minute)"
 "$PYTHON" "$SRC/tests/run_htpc.py" || { echo "Release stopped: nothing was built or published."; exit 1; }
 
+[ "$(git -C "$SRC" rev-parse HEAD)" = "$COMMIT" ] && git -C "$SRC" diff --quiet HEAD || { echo "The source changed during the tests. Release stopped: nothing was built or published."; exit 1; }
+
 step "4. Export committed files only (git archive HEAD; what to leave out is set in .gitattributes)"
 mkdir -p "$BUILD/$NEW_ID"
-git -C "$SRC" archive --format=tar HEAD | tar -x -C "$BUILD/$NEW_ID"
+git -C "$SRC" archive --format=tar "$COMMIT" | tar -x -C "$BUILD/$NEW_ID"
 
 step "5. Rename $OLD_ID -> $NEW_ID (GitHub links kept)"
 grep -rlIF "$OLD_ID" "$BUILD/$NEW_ID" | OLD="$OLD_ID" NEW="$NEW_ID" KEEP="$KEEP" \
@@ -75,7 +80,7 @@ git -C "$CATALOG" status --short
 read -r -p "Commit and push catalog, and tag the source as htpc-$VERSION? [y/N] " ok
 if [[ "$ok" == [yY] ]]; then
   git -C "$CATALOG" commit -m "$NEW_ID $VERSION" && git -C "$CATALOG" push
-  git -C "$SRC" tag "htpc-$VERSION" && git -C "$SRC" push origin "htpc-$VERSION"
+  git -C "$SRC" tag "htpc-$VERSION" "$COMMIT" && git -C "$SRC" push origin "htpc-$VERSION"
   echo "Done. Kodi will see $NEW_ID $VERSION."
 else
   echo "Not published. Changes are staged in $CATALOG (undo: git -C \"$CATALOG\" reset --hard)."
