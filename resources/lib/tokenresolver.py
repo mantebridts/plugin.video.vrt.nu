@@ -39,20 +39,23 @@ class TokenResolver:
         keys.remove('expirationDate')
         name = keys[0]
 
+        cache_file = self._get_token_filename(name, variant)
+
         # Save to memory
-        self.token_dict[name] = token
+        self.token_dict[cache_file] = token
 
         # Save to disk
-        cache_file = self._get_token_filename(name, variant)
         from json import dumps
         update_cache(cache_file, dumps(token), self._TOKEN_CACHE_DIR)
 
     def _get_cached_token(self, name, variant=None):
         """Return a cached token"""
 
+        cache_file = self._get_token_filename(name, variant)
+
         # Get from memory
-        if self.token_dict.get(name):
-            expiration_date = self.token_dict.get(name).get('expirationDate', None)
+        if self.token_dict.get(cache_file):
+            expiration_date = self.token_dict.get(cache_file).get('expirationDate', None)
             if expiration_date:
                 from datetime import datetime
                 import dateutil.parser
@@ -62,10 +65,9 @@ class TokenResolver:
                 if exp <= now:
                     log(2, "Memory token expired: '{name}'", name=name)
                     return None
-            return self.token_dict.get(name)
+            return self.token_dict.get(cache_file)
 
         # Get from disk
-        cache_file = self._get_token_filename(name, variant)
         token = get_cache(cache_file, cache_dir=self._TOKEN_CACHE_DIR)
         if token:
             return token
