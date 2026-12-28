@@ -4,10 +4,9 @@
 
 from urllib.error import HTTPError
 
-from kodiutils import (addon_profile, delete, delete_cache, exists, get_cache, get_cache_dir, get_setting, open_url,
-                       get_url_json, has_credentials, invalidate_caches, listdir,
-                       localize, log, log_error, notification, ok_dialog,
-                       open_settings, set_setting, update_cache)
+from kodiutils import (addon_profile, delete, delete_cache, exists, get_cache, get_cache_dir, get_json_data, get_setting,
+                       open_url, get_url_json, has_credentials, invalidate_caches, listdir, localize, log, log_error,
+                       notification, ok_dialog, open_settings, set_setting, update_cache)
 
 
 class TokenResolver:
@@ -75,7 +74,7 @@ class TokenResolver:
     def _extract_tokens(self, response):
         """Extract tokens from http response"""
         tokens = []
-        cookie_data = response.info().get_all('Set-Cookie')
+        cookie_data = response.info().get_all('Set-Cookie') or []
         for cookie in cookie_data:
             # Create token dictionary
             token = self._create_token_dictionary(cookie)
@@ -138,7 +137,10 @@ class TokenResolver:
         }
         from json import dumps
         data = dumps(payload).encode()
-        return get_url_json(self._SSO_LOGIN_URL, headers=headers, data=data, fail={})
+
+        response = open_url(self._SSO_LOGIN_URL, data=data, headers=headers, follow_redirects=False)
+        self._extract_tokens(response)
+        return get_json_data(response, fail={})
 
     def login(self, refresh=False):
         """Kodi GUI login flow"""
