@@ -59,4 +59,7 @@ class IPTVManager:
         """Return JSONTV formatted information to IPTV Manager"""
         from tvguide import TVGuide
         epg_data = TVGuide().get_epg_data()
+
+        from radio import get_iptv_epg
+        epg_data.update(get_iptv_epg())
         return {'version': 1, 'epg': epg_data}
