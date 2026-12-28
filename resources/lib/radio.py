@@ -117,6 +117,23 @@ def get_stream_url(station):
     return stream_url
 
 
+def get_iptv_channels():
+    """Return the radio stations as IPTV Manager channels, or nothing on errors so the TV channels keep working"""
+    try:
+        stations = get_stations()
+    except Exception as exc:  # pylint: disable=broad-except
+        log_error('Failed to get radio stations for IPTV Manager: {exc}', exc=exc)
+        return []
+    return [{
+        'id': 'radio.{name}.vrt.be'.format(name=station['name']),  # The TV channels already use radio1.be, stubru.be, ...
+        'name': station['label'],
+        'logo': station['logo'],
+        'preset': index,
+        'radio': True,
+        'stream': url_for('play_radio', station=station['name']),
+    } for index, station in enumerate(stations, start=1)]
+
+
 def show_radio_menu():
     """The 'Radio' listing menu"""
     items = []

@@ -49,6 +49,9 @@ class IPTVManager:
                 item.update({'vod': url_for('play_air_date', channel=channel.get('name'), start_date='{{start}}', end_date='{{stop}}')})
 
             streams.append(item)
+
+        from radio import get_iptv_channels
+        streams.extend(get_iptv_channels())
         return {'version': 1, 'streams': streams}
 
     @via_socket
