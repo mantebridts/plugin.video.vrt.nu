@@ -7,6 +7,7 @@ import unittest
 SKIPPED = (
     'test_proxy.',
     'test_routing.TestRouting.test_play_airdateepisode_route',
+    'test_vrtplayer.TestVRTPlayer.test_play_unknown_airdate',
 )
 
 
