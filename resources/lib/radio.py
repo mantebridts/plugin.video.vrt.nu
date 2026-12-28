@@ -3,7 +3,7 @@
 """VRT live radio: stations and streams come from VRT itself, nothing is hardcoded and no login is needed"""
 
 from helperobjects import TitleItem
-from kodiutils import end_of_directory, get_url_json, localize, log, log_error, ok_dialog, show_listing, url_for
+from kodiutils import addon_path, end_of_directory, exists, get_url_json, localize, log, log_error, ok_dialog, show_listing, url_for
 
 GRAPHQL_URL = 'https://www.vrt.be/vrtnu-api/graphql/public/v1'
 TOKEN_URL = 'https://media-services-public.vrt.be/vualto-video-aggregator-web/rest/external/v2/tokens'
@@ -28,6 +28,15 @@ def _graphql(query, variables=None):
     return response.get('data') or {}
 
 
+def _get_logo(tile):
+    """Return our logo on the station's VRT brand color, or for an unknown station VRT's own logo without background"""
+    logo = '{path}/resources/media/radio/{brand}.png'.format(path=addon_path().rstrip('/'), brand=tile.get('brand'))
+    if tile.get('brand') and exists(logo):
+        return logo
+    logos = [logo for brand in tile.get('brandsLogos') or [] for logo in brand.get('logos') or []]
+    return next((logo.get('colorOnColor') for logo in logos if logo.get('type') == 'png' and logo.get('colorOnColor')), 'DefaultMusicSongs.png')
+
+
 def get_stations():
     """Return all live radio stations, in VRT's own order"""
     data = _graphql("""
@@ -43,7 +52,8 @@ def get_stations():
                           node {
                             ... on AudioLivestreamTile {
                               title
-                              image { templateUrl }
+                              brand
+                              brandsLogos { logos { type colorOnColor } }
                               action { ... on LinkAction { link } }
                             }
                           }
@@ -67,7 +77,7 @@ def get_stations():
                 stations.append({
                     'name': link[len(AUDIO_PAGE):].split('?')[0].strip('/'),
                     'program': node.get('title') or '',
-                    'image': (node.get('image') or {}).get('templateUrl'),
+                    'logo': _get_logo(node),
                 })
     if not stations:
         return []
@@ -109,7 +119,7 @@ def show_radio_menu():
         plot = '[B]%s[/B]' % station['label']
         if station['program'] and station['program'] != station['label']:
             plot += '\n' + station['program']
-        art_dict = {'thumb': station['image'] or 'DefaultMusicSongs.png'}
+        art_dict = {'thumb': station['logo'], 'icon': station['logo']}
         items.append(TitleItem(
             label=station['label'],
             path=url_for('play_radio', station=station['name']),
